@@ -88,7 +88,7 @@ const TPHist = (() => {
   function draw(M, r) {
     if (!r) return; const g = UI.g, wide = Stage.wide, age = Proto.t - M.histAt, k = back(age, 0.16, 1.2), pot = p => POTNAME[p].toUpperCase(), C = r.c, grew = C && C.was !== C.id;
     // the words over it: who, and into which pot
-    const word = (r.pl ? 'THEY ' : 'YOU ') + { play: 'PLAYED', move: 'MOVED', fold: 'FOLDED', stand: 'STOOD' }[r.t], room = { w: Math.min(W - 12, wide ? M.L.tw - 6 : W - 12), h: (wide ? H : M.L.ry) - 14 };
+    const word = (r.pl ? 'OPPONENT ' : 'YOU ') + { play: 'PLAYED', move: 'MOVED', fold: 'FOLDED', stand: 'STOOD' }[r.t], room = { w: Math.min(W - 12, wide ? M.L.tw - 6 : W - 12), h: (wide ? H : M.L.ry) - 14 };
     // (as large as there is room for: a card can change every card you have)
     const rows = [1, 0].map(w => r.fx.filter(q => q.w === w)).filter(q => q.length), chips = r.chips.map((n, p) => [n, p]).filter(q => q[0]).sort((a, b) => (a[1] === r.p ? -1 : a[1]) - (b[1] === r.p ? -1 : b[1])); let z = 1, zc = 1.5, per, cw, rh, gw, gh, mw, mh, w, h;
     for (const s of [1, 0.75, 0.6, 0.5]) { z = s; zc = !C ? 0 : rows.length && (s < 1 || !wide) ? 1 : 1.5; cw = Math.max(CW * z + 7, ...r.fx.flatMap(q => says(q, r)).map(s => uiTextW(s) + 5)); mw = C ? CW * zc + (grew ? CW + 16 : 0) : 0; mh = C ? CH * zc + under(C, r) * 10 + chips.length * 13 + 8 : 0; per = Math.max(1, Math.floor((room.w - 24 - mw - (C ? 24 : 0)) / cw)); rh = rows.map(q => CH * z + 12 + Math.max(...q.map(c => under(c, r))) * 10);
@@ -105,9 +105,9 @@ const TPHist = (() => {
       const cwd = Math.max(0, ...chips.map(([n, p]) => 16 + bigText((n > 0 ? '+' : '') + n, 1, CREAM).tw + (p === r.p ? 0 : 5 + uiTextW(pot(p))))); for (const [n, p] of chips) { const s = (n > 0 ? '+' : '') + n, e = p === r.p ? '' : pot(p), sx = Math.round(cx + CW * zc / 2 - cwd / 2); chip(sx + 6, yy - 1); num(g, s, sx + 15, yy - 8, 1, n > 0 ? HOT[0] : BAD); if (e) uiText(e, sx + 20 + bigText(s, 1, CREAM).tw, yy, { color: HY.dim }); yy += 13; }
       if (rows.length) { const ax = cx + CW * zc + 8; arrow(ax + 1, my + CH * zc / 2 + 1, 6, INK); arrow(ax, my + CH * zc / 2, 6, who(r.pl)); } }
     // the others: theirs above, yours below
-    { const gx = x + (C ? 11 + mw + 22 : 12); let ry = y0 + (C ? Math.max(0, (mh - gh) / 2) : 0); rows.forEach((q, i) => { const them = q[0].w; uiText(them ? 'THEIRS' : 'YOURS', gx + 1, ry + 6, { color: them ? THEM : HOT[1] }); ry += 11; q.forEach((c, j) => shown(M, c, r, gx + (j % per) * cw + (cw - 7 - CW * z) / 2, ry + Math.floor(j / per) * rh[i], z, k)); ry += Math.ceil(q.length / per) * rh[i]; }); if (!C) yy = ry; }
+    { const gx = x + (C ? 11 + mw + 22 : 12); let ry = y0 + (C ? Math.max(0, (mh - gh) / 2) : 0); rows.forEach((q, i) => { const them = q[0].w; uiText(them ? "OPPONENT'S" : 'YOURS', gx + 1, ry + 6, { color: them ? THEM : HOT[1] }); ry += 11; q.forEach((c, j) => shown(M, c, r, gx + (j % per) * cw + (cw - 7 - CW * z) / 2, ry + Math.floor(j / per) * rh[i], z, k)); ry += Math.ceil(q.length / per) * rh[i]; }); if (!C) yy = ry; }
     if (r.none) { uiText('Nothing left to play.', x + 11, yy + 8, { color: CREAM }); yy += 12; }
-    if (r.got) { const s = (r.got.w ? 'THEY GET' : 'YOU GET'); yy = Math.max(yy, y + h - 17); uiText(s, x + 11, yy + 9, { color: r.got.w ? GOOD : HOT[1] }); const sx = x + 17 + uiTextW(s); chip(sx + 6, yy + 7); num(g, r.got.n, sx + 15, yy, 1, HOT[0]); }
+    if (r.got) { const s = (r.got.w ? 'OPPONENT GETS' : 'YOU GET'); yy = Math.max(yy, y + h - 17); uiText(s, x + 11, yy + 9, { color: r.got.w ? GOOD : HOT[1] }); const sx = x + 17 + uiTextW(s); chip(sx + 6, yy + 7); num(g, r.got.n, sx + 15, yy, 1, HOT[0]); }
     else if (r.t === 'stand' && !r.none) uiText('No more turns.', x + 11, yy + 8, { color: CREAM });
     g.globalAlpha = 1; return { x, y, w, h, z };
   }

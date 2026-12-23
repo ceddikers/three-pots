@@ -5,7 +5,7 @@
 //                        nothing is blurred by stretching. Two shapes: wide (table left, a side panel right) and tall (a phone held upright: one column).
 // It says what to do     One strip between the table and your hand always says whose turn it is and what to do next. It is the only place for it.
 // It shows the result    Carry a card over a pot and that pot shows what the totals would become, and whether you would be ahead. No sums to do.
-// Any way in             Click, tap, drag, or keys. Pointing at a card reads it; on a touch screen, holding it does.
+// Any way in             Click, tap, drag, or keys. Pointing at a card reads it; on a touch screen, holding it does. At the table cards are only ever dragged.
 // The look stays         docs/ui-kit.md: coal, ember, cream, leaning slabs, one hot choice. Cards and table are smooth, words are the game's own letters.
 if (typeof App === 'undefined') window.App = {};          // (js/main.js's, when the whole game is there)
 const TPUI = (() => {
@@ -64,6 +64,7 @@ const TPUI = (() => {
 
   // ================================================================ the pointer: a mouse, a finger or a pen
   // A press that does not travel is a click. One that travels drags a card (o.drag) or scrolls the list under it. One that waits on a card shows it large.
+  // (at the table a card is in your hand from the moment the mouse button goes down on it: drag.grab. A finger must travel first, because holding still is how it reads)
   let CLIP = null, TIP = null, HOVER = null, Peek = null, Press = null, Drag = null;
   const lists = [], noop = () => {};
   function tap(x, y, w, h, id, click, o = {}) {
@@ -85,6 +86,7 @@ const TPUI = (() => {
     down(e) {
       try { Sfx.start(); } catch (x) {} Stage.touch = e.pointerType === 'touch'; [Mouse.x, Mouse.y] = at(e); if (e.button > 0) return; e.preventDefault();
       const h = hitAt(Mouse.x, Mouse.y); Press = { h, x: Mouse.x, y: Mouse.y, t: Proto.t, id: e.pointerId, list: lists.find(q => mouseIn(q.bx, q.by, q.bw, q.bh)) }; if (Press.list) { Press.y0 = Press.list.y; Press.list.v = 0; }
+      if (h && h.drag && h.drag.grab && !Stage.touch && !Peek && !Proto.trans) { Press.moved = true; Drag = h.drag; Drag.start(); }
       if (h && h.press && window.TPFeel) TPFeel.say('tpPress'); try { App.canvas.setPointerCapture(e.pointerId); } catch (x) {}
     },
     move(e) {
