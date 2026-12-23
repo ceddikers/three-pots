@@ -1,0 +1,37 @@
+{
+ "name": "Three Pots",
+ "short_name": "Three Pots",
+ "description": "The Dealer's card game from Fallember. Three pots, twelve cards, and a town full of people who want to beat you.",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "any",
+ "background_color": "#0b0809",
+ "theme_color": "#0b0809",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "icons/192.png?v=2ef70bda",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/512.png?v=6be83e58",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icons/mask.png?v=4856dc8c",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
