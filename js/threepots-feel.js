@@ -9,7 +9,7 @@
 // The sounds                           are made here (the road's card sounds live in js/foes/dealer.js, which this page does not load, so until now a card was laid without a sound).
 // People who ask for less motion       (prefers-reduced-motion) get no shaking, no lean and short flights.
 const TPFeel = (() => {
-  const U = TPUI, { Stage, CW, CH, card } = U, calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const U = TPUI, { Stage, CW, CH, card } = U, calm = !!((TP.host && TP.host.calm) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches));
   let last = 0, dt = 0, bodies = new Map(), jobs = [], bits = [], chips = [], ghosts = [], thump = 0, thumpV = 0;
 
   // ---------------------------------------------------------------- time
@@ -81,7 +81,29 @@ const TPFeel = (() => {
 
   // ---------------------------------------------------------------- the chips
   const CHIP = [['#f0ece0', '#a8a296'], ['#c45050', '#6e1420'], ['#e0a040', '#8a5a1c']];
-  function chipAt(x, y, i, q = 1) { const g = UI.g, C = CHIP[((i % 3) + 3) % 3], h = 2.5 * q; g.fillStyle = INK; g.beginPath(); g.ellipse(x, y + 1, 7.4, h + 1, 0, 0, 7); g.fill(); g.fillStyle = C[1]; g.beginPath(); g.ellipse(x, y + 0.8, 6.4, h + 0.1, 0, 0, 7); g.fill(); g.fillStyle = C[0]; g.beginPath(); g.ellipse(x, y - 0.4, 6.4, h, 0, 0, 7); g.fill(); g.fillStyle = C[1]; g.beginPath(); g.ellipse(x, y - 0.4, 3.2, h * 0.48, 0, 0, 7); g.fill(); }
+  // (2026-12-24, the Dealer's shop: chip sets. They lie in every pot all game, where a back of your own is hardly ever seen: "card backs dont really make sense since you'll never see them".
+  // Three chips to a set: [its face, its side, the marks round its edge, the middle, what is painted there], and what that is)
+  const SETS = {
+    blossom: { of: [['#fff1f3', '#c08a9c', '#ea7a9e', '#fbd0da', '#dc5c88'], ['#f08caa', '#9c3a5c', '#fff1f3', '#d75d86', '#ffeaf0'], ['#93325a', '#4c1230', '#f7b0c4', '#6a1c40', '#ffc2d2']],
+      paint(g, i, C) { g.fillStyle = C[4]; for (let k = 0; k < 5; k++) { g.save(); g.rotate(k * Math.PI * 0.4); g.beginPath(); g.moveTo(0, -0.05); g.bezierCurveTo(-0.3, -0.24, -0.34, -0.52, -0.11, -0.56); g.lineTo(0, -0.46); g.lineTo(0.11, -0.56); g.bezierCurveTo(0.34, -0.52, 0.3, -0.24, 0, -0.05); g.fill(); g.restore(); } g.fillStyle = C[3]; g.beginPath(); g.arc(0, 0, 0.1, 0, 7); g.fill(); } },
+    moon: { of: [['#eef3ff', '#8492be', '#5670c4', '#cdd8f4', '#3f57a6'], ['#6280d4', '#26367a', '#eef3ff', '#3f59ac', '#f2f5ff'], ['#2a3570', '#0f1433', '#93a9ea', '#171d45', '#dfe7ff']],
+      paint(g, i, C) { if (i !== 0) CardFace.crescent(g, i === 2 ? -0.08 : 0.04, 0, 0.46, -0.35, C[4]); if (i !== 1) CardFace.star4(g, i ? 0.27 : 0, i ? -0.16 : 0, i ? 0.24 : 0.54, C[4]); } },
+    dawn: { of: [['#ffe9a8', '#b97f2c', '#e2622c', '#ffcf6a', '#bc4a1c'], ['#f28a42', '#8a3412', '#ffeab4', '#d6602a', '#ffeaaa'], ['#97304f', '#491024', '#f7ac54', '#6b1c38', '#ffca6c']],
+      paint(g, i, C) { g.fillStyle = g.strokeStyle = C[4]; g.beginPath(); g.arc(0, 0.16, 0.28, Math.PI, 0); g.fill(); g.lineWidth = 0.09; for (let k = 0; k < 5; k++) { const a = Math.PI * (1.1 + k * 0.2); g.beginPath(); g.moveTo(Math.cos(a) * 0.36, 0.16 + Math.sin(a) * 0.36); g.lineTo(Math.cos(a) * 0.56, 0.16 + Math.sin(a) * 0.56); g.stroke(); } g.fillRect(-0.5, 0.23, 1, 0.09); g.fillRect(-0.3, 0.38, 0.6, 0.08); } },
+  };
+  // a chip from straight above, as a picture (n: how many dots across)
+  const faces = {}, chipFace = (kind, i, n = 256) => {
+    const key = kind + i + '/' + n; if (faces[key]) return faces[key]; const S = SETS[kind], C = S ? S.of[i] : [CHIP[i][0], CHIP[i][1], CHIP[i][0], CHIP[i][1], CHIP[i][1]], c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = n; g.translate(n / 2, n / 2); g.scale(n / 2, n / 2);
+    g.fillStyle = C[0]; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); if (!S) { g.fillStyle = C[1]; g.beginPath(); g.arc(0, 0, 0.5, 0, 7); g.fill(); return (faces[key] = c); }
+    g.fillStyle = C[2]; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + 0.2; g.beginPath(); g.arc(0, 0, 1, a, a + 0.34); g.arc(0, 0, 0.76, a + 0.34, a, true); g.fill(); }
+    if (n > 60) { g.strokeStyle = C[1]; g.lineWidth = 0.03; g.beginPath(); g.arc(0, 0, 0.75, 0, 7); g.stroke(); } g.fillStyle = C[3]; g.beginPath(); g.arc(0, 0, 0.68, 0, 7); g.fill(); g.save(); S.paint(g, i, C); g.restore(); return (faces[key] = c);
+  };
+  // (set: which one, yours if it isn't said. big: near enough to see what is painted on it)
+  function chipAt(x, y, i, q = 1, set = TP.save.chips, big) {
+    const g = UI.g, n = ((i % 3) + 3) % 3, S = SETS[set], C = S ? S.of[n] : CHIP[n], h = 2.5 * q; g.fillStyle = INK; g.beginPath(); g.ellipse(x, y + 1, 7.4, h + 1, 0, 0, 7); g.fill(); g.fillStyle = C[1]; g.beginPath(); g.ellipse(x, y + 0.8, 6.4, h + 0.1, 0, 0, 7); g.fill();
+    if (!S) { g.fillStyle = C[0]; g.beginPath(); g.ellipse(x, y - 0.4, 6.4, h, 0, 0, 7); g.fill(); g.fillStyle = C[1]; g.beginPath(); g.ellipse(x, y - 0.4, 3.2, h * 0.48, 0, 0, 7); g.fill(); return; }
+    g.fillStyle = C[2]; for (const a of [0.55, 1.2, 1.85, 2.5]) g.fillRect(x + Math.cos(a) * 6.1 - 0.7, y - 0.4 + Math.sin(a) * h, 1.4, 1.1); g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(chipFace(set, n, big ? 256 : 48), x - 6.4, y - 0.4 - h, 12.8, h * 2); g.restore();
+  }
   // one chip, thrown from here to there after d seconds. land: when it gets there
   function toss(x0, y0, x1, y1, d, i, land, o = {}) { const T = calm ? 0.12 : o.T || clamp(0.2 + Math.hypot(x1 - x0, y1 - y0) / 1500, 0.22, 0.42); chips.push({ x0, y0, x1, y1, t0: Proto.t + d, T, i, up: calm ? 0 : o.up == null ? 22 : o.up }); if (land) later(d + T, land); return d + T; }
   function drawChips() { const t = Proto.t; chips = chips.filter(c => t < c.t0 + c.T); for (const c of chips) { const u = (t - c.t0) / c.T; if (u < 0) continue; const k = u * (0.55 + 0.45 * u); chipAt(lerp(c.x0, c.x1, k), lerp(c.y0, c.y1, k) - Math.sin(u * Math.PI) * c.up, c.i, 0.5 + 0.9 * Math.abs(Math.cos(u * 9))); } }
@@ -107,12 +129,21 @@ const TPFeel = (() => {
     tpEat(S, t) { S.burst(t, { dur: 0.05, f: 620, q: 1.6, gain: 0.2, air: 0 }); S.thump(t, { f0: 130, f1: 60, dur: 0.1, gain: 0.24 }); S.burst(t + 0.09, { dur: 0.04, f: 480, q: 1.8, gain: 0.15, air: 0 }); },
     tpDeal(S, t) { S.burst(t, { dur: 0.02, f: 1900, q: 1.4, gain: 0.08, air: 0 }); S.swish(t, { dur: 0.06, f0: 1700, fp: 3000, f1: 1800, q: 1.2, gain: 0.03, peak: 0.3, pan: 0.05 }); },
     tpPress(S, t) { S.burst(t, { dur: 0.016, f: 1100, q: 1.4, gain: 0.17, air: 0 }); },
-    tpKnock(S, t) { for (const d of [0, 0.11]) { S.burst(t + d, { dur: 0.03, f: 520, q: 2, gain: 0.2, air: 0.1 }); S.thump(t + d, { f0: 190, f1: 110, dur: 0.06, gain: 0.2 }); } },          // (standing: two knocks on the table)
+// mana (threepots-gems.js). A stone takes light: glass, each a step higher than the one before. The new one rings longer. Paying: they crack, and are drawn in. What is left goes out
+    tpMana(S, t, i = 0) { const f = N(988, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26][i % 12]); S.ring(t, { f, dur: 0.3, gain: 0.022, parts: [1, 2.76], vary: 0.004 }); S.burst(t, { dur: 0.008, f: 5200, q: 2, gain: 0.03, air: 0.1 }); },
+    tpManaNew(S, t, i = 0) { const f = N(988, [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26][i % 12]); S.burst(t, { dur: 0.012, f: 3800, q: 1.4, gain: 0.07, air: 0.2 }); S.ring(t, { f, dur: 0.75, gain: 0.034, parts: [1, 2, 2.76], vary: 0.004 }); S.ring(t + 0.05, { f: f * 1.5, dur: 0.6, gain: 0.018, parts: [1, 2.76], vary: 0.004 }); },
+    tpPay(S, t, n = 1) { S.swish(t, { dur: 0.2, f0: 5200, fp: 3000, f1: 900, q: 1.3, gain: 0.05 + 0.006 * n, peak: 0.3, pan: 0.05 }); for (let i = 0; i < Math.min(n, 7); i++) { S.burst(t + i * 0.028, { dur: 0.012, f: 6200 - 420 * i, q: 1.8, gain: 0.06, air: 0.1 }); S.ring(t + i * 0.028, { f: N(1976, -i * 2), dur: 0.12, gain: 0.014, parts: [1, 2.76], vary: 0.02 }); } },
+    tpManaOut(S, t) { [7, 4, 0].forEach((n, i) => S.ring(t + i * 0.05, { f: N(740, n), dur: 0.22, gain: 0.012, parts: [1, 2.76], vary: 0.01 })); S.swish(t, { dur: 0.22, f0: 2600, fp: 1500, f1: 600, q: 1.2, gain: 0.025, peak: 0.3, pan: 0 }); },
+    tpKnock(S, t) { S.burst(t, { dur: 0.03, f: 520, q: 2, gain: 0.2, air: 0.1 }); S.thump(t, { f0: 190, f1: 110, dur: 0.06, gain: 0.2 }); },          // (a turn is over: a knuckle on the table)
     // (the breath before the last pot: chips run through the fingers, faster and faster. d: how long)
     tpRoll(S, t, d = 0.8) { const n = 11; for (let i = 0; i < n; i++) { const u = i / n, at = d * (1 - (1 - u) * (1 - u)) * 0.96; S.burst(t + at, { dur: 0.01, f: 2500 + 900 * u, q: 2, gain: 0.03 + 0.05 * u, air: 0 }); S.tone(t + at, 0.03, { type: 'triangle', f0: 1500 + 700 * u, f1: 1400 + 700 * u, gain: 0.012 + 0.02 * u, attack: 0.001 }); } },
     // (a raise: a heavy chip slapped on the wood, and a ring that rises. Staying in: the chip is turned over, and up it goes)
     tpRaise(S, t) { S.burst(t, { dur: 0.04, f: 900, q: 0.9, gain: 0.34, air: 0.1 }); S.thump(t, { f0: 210, f1: 52, dur: 0.2, gain: 0.36 }); S.ring(t + 0.01, { f: 1175, dur: 0.5, gain: 0.04, parts: [1, 2.76, 5.4], vary: 0.01 }); [0, 5].forEach((n, i) => S.ring(t + 0.09 + i * 0.09, { f: N(784, n), dur: 0.36, gain: 0.03, parts: [1, 2], vary: 0.01 })); },
     tpStay(S, t) { S.swish(t, { dur: 0.2, f0: 900, fp: 3200, f1: 2200, q: 1.1, gain: 0.08, peak: 0.6, pan: 0.05 }); [0, 4, 7, 12].forEach((n, i) => S.ring(t + 0.17 + i * 0.055, { f: N(784, n), dur: 0.42, gain: 0.035, parts: [1, 2], vary: 0.01 })); S.thump(t + 0.17, { f0: 150, f1: 70, dur: 0.12, gain: 0.2 }); },
+    // (three that had no sound on this page until 2026-12-24: choosing a row, cards laid out on the table, and the Magistrate's frame shutting round a pot)
+    ok(S, t) { SOUNDS.ui(S, t); },
+    dlLay(S, t) { for (let i = 0; i < 5; i++) S.burst(t + i * 0.06, { dur: 0.02, f: 1900, q: 2.2, gain: 0.13 }); },
+    bossSlam(S, t) { S.burst(t, { dur: 0.05, f: 700, q: 0.8, gain: 0.3, air: 0.1 }); S.thump(t, { f0: 180, f1: 44, dur: 0.24, gain: 0.4 }); S.ring(t + 0.01, { f: 392, dur: 0.4, gain: 0.03, parts: [1, 2.76, 5.4], vary: 0.01 }); },
     dlSquare(S, t) { S.burst(t, { dur: 0.025, f: 1500, q: 2, gain: 0.12 }); S.burst(t + 0.012, { dur: 0.04, f: 600, q: 1.5, gain: 0.08 }); },
     dlTable(S, t) { S.burst(t, { dur: 0.05, f: 380, q: 2.4, gain: 0.26 }); S.thump(t, { f0: 150, f1: 80, dur: 0.12, gain: 0.24 }); },
   };
@@ -121,6 +152,6 @@ const TPFeel = (() => {
   // (a phone gives a small tick under the finger, where it can)
   const buzz = ms => { if (Stage.touch && !calm && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} };
 
-  return { frame, later, clear, hurry, body, put, fly, carry, seat, kick, hop, light, of, shake, spray, dust, drawBits, chipAt, toss, drawChips, ghost, drawGhosts, say, buzz, calm, get dy() { return U.snap(thump); }, get busy() { return jobs.length > 0; }, _: { get bodies() { return bodies; }, get ghosts() { return ghosts; }, get chips() { return chips; } } };
+  return { frame, later, clear, hurry, body, put, fly, carry, seat, kick, hop, light, of, shake, spray, dust, drawBits, chipAt, chipFace, SETS, toss, drawChips, ghost, drawGhosts, say, buzz, calm, get dy() { return U.snap(thump); }, get busy() { return jobs.length > 0; }, _: { get bodies() { return bodies; }, get ghosts() { return ghosts; }, get chips() { return chips; } } };
 })();
 window.TPFeel = TPFeel;
